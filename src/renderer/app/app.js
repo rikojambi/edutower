@@ -128,16 +128,34 @@
 
   // Question modal
   let qResolver=null;
+  let qTimerInterval=null;
+  let qTimeLeft=15;
+  function clearQTimer(){ if(qTimerInterval){ clearInterval(qTimerInterval); qTimerInterval=null; } }
   function setupQuestionModal(){
     const modal=document.getElementById('qModal');
-    document.getElementById('qCloseBtn')?.addEventListener('click', ()=>{ hideQuestionModal(); if(qResolver){ qResolver({answered:false,correct:false}); qResolver=null; } });
-    modal?.addEventListener('click',(e)=>{ if(e.target===modal){ hideQuestionModal(); if(qResolver){ qResolver({answered:false,correct:false}); qResolver=null; } } });
+    document.getElementById('qCloseBtn')?.addEventListener('click', ()=>{
+      clearQTimer();
+      hideQuestionModal();
+      if(qResolver){ qResolver({answered:false,correct:false,timeout:true}); qResolver=null; }
+      resumeBattleScene();
+    });
+    modal?.addEventListener('click',(e)=>{
+      if(e.target===modal){
+        clearQTimer();
+        hideQuestionModal();
+        if(qResolver){ qResolver({answered:false,correct:false,timeout:true}); qResolver=null; }
+        resumeBattleScene();
+      }
+    });
   }
-  function hideQuestionModal(){ const m=document.getElementById('qModal'); m?.classList.remove('show'); m?.setAttribute('aria-hidden','true'); }
+  function pauseBattleScene(){ try{ const s=phaserGame?.scene?.getScene('BattleScene'); if(s && s.scene && s.scene.isActive()) s.scene.pause(); }catch(e){} }
+  function resumeBattleScene(){ try{ const s=phaserGame?.scene?.getScene('BattleScene'); if(s && s.scene && s.scene.isPaused()) s.scene.resume(); }catch(e){} }
+  function hideQuestionModal(){ clearQTimer(); const m=document.getElementById('qModal'); m?.classList.remove('show'); m?.setAttribute('aria-hidden','true'); }
   function showQuestionModal(question){
     const modal=document.getElementById('qModal');
     const stemEl=document.getElementById('qStem'), optsEl=document.getElementById('qOptions'), fbEl=document.getElementById('qFeedback'), metaEl=document.getElementById('qMeta');
-    fbEl.textContent=''; metaEl.textContent='Jawab benar agar tembakan mengenai musuh.';
+    fbEl.textContent=''; qTimeLeft=15;
+    metaEl.textContent='Jawab dalam '+qTimeLeft+' detik. Benar = tembakan mengenai, waktu habis/salah = meleset.';
     stemEl.textContent=question?.stem||'(Tidak ada soal)';
     optsEl.innerHTML='';
     const options=question?.options||[];
@@ -145,22 +163,47 @@
     options.forEach((opt)=>{
       const b=document.createElement('button'); b.className='qopt'; b.textContent=opt.label+'. '+opt.content;
       b.addEventListener('click', async ()=>{
+        clearQTimer();
         const correct=!!opt.is_correct;
         [...optsEl.querySelectorAll('.qopt')].forEach(btn=>btn.disabled=true);
         b.classList.add(correct?'correct':'wrong');
         fbEl.textContent=correct?'Benar! Tembakan diluncurkan.':'Salah! Tembakan meleset.';
         try{ if(window.EdaAudio) window.EdaAudio.playSfx(correct?'correct':'wrong'); }catch(e){}
-        try{ if(window.api?.db?.logAnswer && currentSessionId){ await window.api.db.logAnswer({session_id:currentSessionId,question_id:question.id,question_type:question.type,is_correct:correct,time_taken_ms:0,damage_dealt:correct?10:0}); } }catch(e){}
-        setTimeout(()=>{ hideQuestionModal(); if(qResolver){ qResolver({answered:true,correct,questionId:question.id}); qResolver=null; } },550);
+        try{ if(window.api?.db?.logAnswer && currentSessionId){ await window.api.db.logAnswer({session_id:currentSessionId,question_id:question.id,question_type:question.type,is_correct:correct,time_taken_ms:(15-qTimeLeft)*1000,damage_dealt:correct?10:0}); } }catch(e){}
+        setTimeout(()=>{
+          hideQuestionModal(); resumeBattleScene();
+          if(qResolver){ qResolver({answered:true,correct,questionId:question.id,timeout:false}); qResolver=null; }
+        },550);
       });
       optsEl.appendChild(b);
     });
     modal.classList.add('show'); modal.setAttribute('aria-hidden','false');
+    clearQTimer();
+    qTimerInterval = setInterval(()=>{
+      qTimeLeft--;
+      if(qTimeLeft<=0){
+        clearQTimer();
+        [...optsEl.querySelectorAll('.qopt')].forEach(btn=>btn.disabled=true);
+        fbEl.textContent='Waktu habis! Tembakan meleset.';
+        metaEl.textContent='Waktu habis (0 detik).';
+        try{ if(window.api?.db?.logAnswer && currentSessionId){ window.api.db.logAnswer({session_id:currentSessionId,question_id:question.id,question_type:question.type,is_correct:false,time_taken_ms:15000,damage_dealt:0}); } }catch(e){}
+        setTimeout(()=>{
+          hideQuestionModal(); resumeBattleScene();
+          if(qResolver){ qResolver({answered:true,correct:false,timeout:true,questionId:question?.id}); qResolver=null; }
+        },650);
+        return;
+      }
+      metaEl.textContent='Sisa waktu: '+qTimeLeft+' detik. Jawab benar agar tembakan mengenai.';
+    }, 1000);
   }
   async function askQuestion(){
     if(!window.api?.db?.getRandomQuestion) return {answered:true,correct:true};
-    try{ const q=await window.api.db.getRandomQuestion(); if(!q) return {answered:true,correct:true}; return await new Promise(res=>{ qResolver=res; showQuestionModal(q); }); }
-    catch(e){ return {answered:true,correct:true}; }
+    try{
+      const q=await window.api.db.getRandomQuestion();
+      if(!q) return {answered:true,correct:true};
+      pauseBattleScene();
+      return await new Promise(res=>{ qResolver=res; showQuestionModal(q); });
+    } catch(e){ resumeBattleScene(); return {answered:true,correct:true}; }
   }
 
   function startPhaser(){
