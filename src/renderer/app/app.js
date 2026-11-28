@@ -302,17 +302,32 @@
       this.coins -= cost;
       const towerObj = { x,y, key:def.key, name:def.name, range:def.range_base||220, damage:def.damage_base||12, cooldown:0, cooldownMax: Math.max(200, 1000/(def.attack_speed_base||1)), level:1, costBase:cost };
       this.placedTowers.push(towerObj);
-      towerObj.gfx = this.add.circle(x,y,20,0x5ee7ff).setStrokeStyle(2,0xe8eeff);
+      towerObj.baseGfx = this.add.ellipse(x,y+8,44,18,0x2a2f4a).setStrokeStyle(2,0x6b7bb8);
+      towerObj.gfx = this.add.graphics();
+      this.drawTowerGraphics(towerObj);
       towerObj.rangeGfx = this.add.circle(x,y,towerObj.range,0x5ee7ff,0.04).setStrokeStyle(1,0x5ee7ff,0.2);
-      towerObj.lbl = this.add.text(x,y+26,(def.key||'A').slice(0,3).toUpperCase(),{fontSize:'10px',color:'#e8eeff'}).setOrigin(0.5);
+      towerObj.lbl = this.add.text(x,y+30,(def.key||'A').slice(0,3).toUpperCase()+' L1',{fontSize:'10px',color:'#e8eeff'}).setOrigin(0.5);
       try{ if(window.EdaAudio) window.EdaAudio.playSfx('place'); }catch(e){}
       this.updateUI();
+    }
+    drawTowerGraphics(t){
+      if(!t.gfx) return;
+      t.gfx.clear();
+      const colors = {arrow:0x6fb3ff,cannon:0xff9f43,ice:0x7dd3fc,lightning:0xfacc15,laser:0xa78bfa,fire:0xfb7185,magic:0xc084fc,plasma:0x34d399};
+      const col = colors[t.key]||0x6fb3ff;
+      // base platform already drawn; draw tower body
+      t.gfx.fillStyle(0x3b4266,1); t.gfx.fillRect(t.x-14,t.y-30,28,30);
+      t.gfx.fillStyle(col,1); t.gfx.fillRect(t.x-10,t.y-46,20,20); // top
+      t.gfx.lineStyle(2,0xe8eeff,0.9); t.gfx.strokeRect(t.x-14,t.y-30,28,30); t.gfx.strokeRect(t.x-10,t.y-46,20,20);
+      t.gfx.fillStyle(0xe8eeff,1); t.gfx.fillCircle(t.x, t.y-18, 4); // gun detail
     }
     tryUpgradeTower(t){
       const cost = Math.floor((t.costBase||50) * (0.6 + t.level*0.5));
       if(this.coins < cost){ window.__edaSetStatus&&window.__edaSetStatus('Upgrade butuh '+cost+' koin'); return; }
       this.coins -= cost; t.level++; t.damage *= 1.3; t.range += 18; t.cooldownMax = Math.max(140, t.cooldownMax*0.9);
       if(t.rangeGfx) t.rangeGfx.setRadius(t.range);
+      if(t.gfx) this.drawTowerGraphics(t);
+      if(t.lbl) t.lbl.setText((t.key||'A').slice(0,3).toUpperCase()+' L'+t.level);
       try{ if(window.EdaAudio) window.EdaAudio.playSfx('upgrade'); }catch(e){}
       window.__edaSetStatus&&window.__edaSetStatus((t.name||'Tower')+' Lv'+t.level); this.updateUI();
     }
@@ -334,10 +349,24 @@
       this.spawnTimer=this.time.addEvent({delay:w.interval, repeat:w.count-1, callback:()=>this.spawnEnemy(w.hp,w.speed,w.reward)});
     }
     spawnEnemy(hp,speed,reward){
-      const sprite=this.add.circle(0,0,13,0xffcc66).setStrokeStyle(2,0x0b1020);
-      const enemy={sprite,hp,maxHp:hp,speed,reward,t:0,alive:true};
-      enemy.hpBg=this.add.rectangle(0,0,26,4,0x000000,0.6); enemy.hpFg=this.add.rectangle(0,0,26,4,0x4dffb5,1);
-      this.enemies.add(sprite); sprite.setData('enemyRef',enemy); this.enemiesAlive++; this.updateUI();
+      // Matchstick-like "manusia korek" enemy (simple graphics)
+      const container = this.add.container(0,0);
+      const g = this.add.graphics();
+      g.lineStyle(3, 0xffe0a0, 1);
+      g.strokeCircle(0, -18, 7); // head
+      g.lineBetween(0,-11, 0, 6); // body
+      g.lineBetween(0,-2, -10, 8); // left arm
+      g.lineBetween(0,-2, 10, 8); // right arm
+      g.lineBetween(0,6, -8, 22); // left leg
+      g.lineBetween(0,6, 8, 22); // right leg
+      container.add(g);
+      container.setSize(30,50);
+      const enemy={sprite:container,gfx:g,hp,maxHp:hp,speed,reward,t:0,alive:true};
+      enemy.hpBg=this.add.rectangle(0,0,28,4,0x000000,0.6);
+      enemy.hpFg=this.add.rectangle(0,0,28,4,0x4dffb5,1);
+      this.enemies.add(container);
+      container.setData('enemyRef',enemy);
+      this.enemiesAlive++; this.updateUI();
     }
     update(time,delta){
       if(this.gameOver) return;
@@ -346,7 +375,9 @@
         const dist=this.path.getLength(); e.t += (e.speed*(delta/1000))/dist;
         if(e.t>=1){ e.alive=false; sprite.destroy(); if(e.hpBg) e.hpBg.destroy(); if(e.hpFg) e.hpFg.destroy(); this.enemiesAlive=Math.max(0,this.enemiesAlive-1); this.baseHp-=1; this.updateUI(); this.checkGameState(); return; }
         const p=this.path.getPoint(e.t); sprite.setPosition(p.x,p.y);
-        if(e.hpBg&&e.hpFg){ e.hpBg.setPosition(p.x,p.y-20); const ratio=Math.max(0,e.hp/e.maxHp); e.hpFg.setPosition(p.x-13+13*ratio,p.y-20); e.hpFg.width=26*ratio; }
+        if(e.hpBg&&e.hpFg){ e.hpBg.setPosition(p.x,p.y-30); const ratio=Math.max(0,e.hp/e.maxHp); e.hpFg.setPosition(p.x-14+14*ratio,p.y-30); e.hpFg.width=28*ratio; }
+        // bobbing animation for matchstick
+        if(sprite.setScale){ sprite.setScale(1, 1 + Math.sin((this.time.now||0)/180)*0.04); }
       });
       for(const t of this.placedTowers){
         if(t.cooldown>0) t.cooldown-=delta;
