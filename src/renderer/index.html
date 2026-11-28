@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EDU Tower Defense Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title">EDU TOWER DEFENSE ARENA</div>
+        <div class="brand-sub">Offline • IFP • SMP/SMA/SMK</div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnFullscreen" class="btn btn-ghost" type="button">Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel panel-left">
+        <h2 class="panel-title">Menu Utama</h2>
+        <div class="menu-grid" id="mainMenu">
+          <button class="menu-btn" data-action="play">Play Game (Stage 1)</button>
+          <button class="menu-btn" data-action="campaign">Campaign (10 Stage)</button>
+          <button class="menu-btn" data-action="quick">Quick Battle</button>
+          <button class="menu-btn" data-action="classroom">Classroom Battle</button>
+          <button class="menu-btn" data-action="endless">Endless Defense</button>
+          <button class="menu-btn" data-action="boss">Boss Challenge</button>
+          <button class="menu-btn" data-action="teacher">Teacher Dashboard</button>
+          <button class="menu-btn" data-action="questions">Question Bank</button>
+          <button class="menu-btn" data-action="assets">Asset Manager</button>
+          <button class="menu-btn" data-action="analytics">Learning Analytics</button>
+          <button class="menu-btn" data-action="settings">Settings</button>
+        </div>
+        <div class="hint">
+          Tip: Gunakan mode Fullscreen di IFP. Tombol besar untuk sentuh.
+        </div>
+      </section>
+
+      <section class="panel panel-right">
+        <h2 class="panel-title">Game View</h2>
+        <div class="game-wrap">
+          <div id="gameContainer" aria-label="Game canvas container"></div>
+        </div>
+        <div class="status-row">
+          <div class="status-chip" id="statusText">Status: Siap</div>
+          <div class="status-chip" id="versionText">v-</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Question Modal -->
+  <div class="qmodal-backdrop" id="qModal" aria-hidden="true">
+    <div class="qmodal" role="dialog" aria-labelledby="qTitle">
+      <div class="qmodal-head">
+        <div class="qmodal-title" id="qTitle">Pertanyaan</div>
+        <div class="qmodal-meta" id="qMeta">Jawab benar agar tembakan mengenai!</div>
+      </div>
+      <div class="qmodal-body">
+        <div class="qstem" id="qStem">...</div>
+        <div class="qoptions" id="qOptions"></div>
+        <div class="qfeedback" id="qFeedback"></div>
+      </div>
+      <div class="qmodal-foot">
+        <button class="btn" id="qCloseBtn" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../node_modules/phaser/dist/phaser.js"></script>
+  <script src="./app/audioManager.js"></script>
+  <script src="./app/app.js"></script>
+</body>
+</html>

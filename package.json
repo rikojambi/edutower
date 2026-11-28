@@ -1,0 +1,47 @@
+{
+  "name": "edu-tower-defense-arena",
+  "version": "0.1.0",
+  "description": "EDU Tower Defense Arena - Offline Educational Tower Defense for IFP",
+  "main": "src/main/main.js",
+  "author": "EDU TDA Team",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "check": "node scripts/quick-check.js",
+    "postinstall": "electron-builder install-app-deps",
+    "build:win": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.5.0",
+    "chart.js": "^4.4.1",
+    "phaser": "^3.80.1"
+  },
+  "devDependencies": {
+    "electron": "^30.5.1",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.edu.towerdefense.arena",
+    "productName": "EDU Tower Defense Arena",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
